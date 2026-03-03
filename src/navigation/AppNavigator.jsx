@@ -16,6 +16,18 @@ import CrearCamadaScreen from '../screens/camadas/CrearCamadaScreen';
 import DetalleCamadaScreen from '../screens/camadas/DetalleCamadaScreen';
 import EditarCamadaScreen from '../screens/camadas/EditarCamadaScreen';
 
+// Screens - Muertes
+import ListaMuertesScreen from '../screens/muertes/ListaMuertesScreen';
+import CrearMuerteScreen from '../screens/muertes/CrearMuerteScreen';
+import DetalleMuerteScreen from '../screens/muertes/DetalleMuerteScreen';
+import EditarMuerteScreen from '../screens/muertes/EditarMuerteScreen';
+
+// Screens - Gastos
+import ListaGastosScreen from '../screens/gastos/ListaGastosScreen';
+import CrearGastoScreen from '../screens/gastos/CrearGastoScreen';
+import DetalleGastoScreen from '../screens/gastos/DetalleGastoScreen';
+import EditarGastoScreen from '../screens/gastos/EditarGastoScreen';
+
 // Estilos
 import { colors } from '../styles/colors';
 import { spacing } from '../styles/spacing';
@@ -99,6 +111,86 @@ const DrawerNavigator = () => {
                 component={EditarCamadaScreen}
                 options={{
                     title: 'Editar Camada',
+                    drawerLabel: () => null,
+                    drawerIcon: () => null,
+                    headerShown: false,
+                }}
+            />
+            {/* Screen de Muertes */}
+            <Drawer.Screen
+                name="RegistroMuertes"
+                component={ListaMuertesScreen}
+                options={{
+                    title: 'Muertes',
+                    drawerIcon: ({ color, size }) => (
+                        <Text style={{ color, fontSize: size }}>💀</Text>
+                    ),
+                }}
+            />
+            <Drawer.Screen
+                name="CrearMuerte"
+                component={CrearMuerteScreen}
+                options={{
+                    title: 'Nueva Muerte',
+                    drawerLabel: () => null,
+                    drawerIcon: () => null,
+                }}
+            />
+            <Drawer.Screen
+                name="DetalleMuerte"
+                component={DetalleMuerteScreen}
+                options={{
+                    title: 'Detalle Muerte',
+                    drawerLabel: () => null,
+                    drawerIcon: () => null,
+                    headerShown: false,
+                }}
+            />
+            <Drawer.Screen
+                name="EditarMuerte"
+                component={EditarMuerteScreen}
+                options={{
+                    title: 'Editar Muerte',
+                    drawerLabel: () => null,
+                    drawerIcon: () => null,
+                    headerShown: false,
+                }}
+            />
+            {/* Screen de Gastos */}
+            <Drawer.Screen
+                name="RegistroGastos"
+                component={ListaGastosScreen}
+                options={{
+                    title: 'Gastos',
+                    drawerIcon: ({ color, size }) => (
+                        <Text style={{ color, fontSize: size }}>💰</Text>
+                    ),
+                }}
+            />
+            <Drawer.Screen
+                name="CrearGasto"
+                component={CrearGastoScreen}
+                options={{
+                    title: 'Nuevo Gasto',
+                    drawerLabel: () => null,
+                    drawerIcon: () => null,
+                }}
+            />
+            <Drawer.Screen
+                name="DetalleGasto"
+                component={DetalleGastoScreen}
+                options={{
+                    title: 'Detalle Gasto',
+                    drawerLabel: () => null,
+                    drawerIcon: () => null,
+                    headerShown: false,
+                }}
+            />
+            <Drawer.Screen
+                name="EditarGasto"
+                component={EditarGastoScreen}
+                options={{
+                    title: 'Editar Gasto',
                     drawerLabel: () => null,
                     drawerIcon: () => null,
                     headerShown: false,

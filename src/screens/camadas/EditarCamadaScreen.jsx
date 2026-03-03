@@ -23,19 +23,9 @@ import { colors } from '../../styles/colors';
 import { spacing, borderRadius, shadow } from '../../styles/spacing';
 import { typography } from '../../styles/typography';
 import { GlobalStyle } from '../../styles/GlobalStyle';
+import { camadaService } from '../../services/firebase';
 
-// Simulación de datos (reemplazar con Firestore)
-const mockCamada = {
-    id: '1',
-    datosGenerales: {
-        fechaInicio: new Date('2024-01-15'),
-        cantidadInicial: 500,
-        estado: 'activa',
-        observaciones: 'Primera camada del año',
-    },
-    createdAt: new Date(),
-    updatedAt: new Date(),
-};
+// Datos de ejemplo (eliminados - ahora usa Firestore)
 
 const EditarCamadaScreen = ({ navigation, route }) => {
     const camadaId = route?.params?.camadaId || '1';
@@ -57,18 +47,19 @@ const EditarCamadaScreen = ({ navigation, route }) => {
     const loadCamada = async () => {
         try {
             setLoadingData(true);
-            // Simular carga de datos
-            setTimeout(() => {
+            // Cargar camada desde Firestore
+            const camadaData = await camadaService.obtenerCamada(camadaId);
+            if (camadaData && camadaData.datosGenerales) {
                 setFormData({
-                    fechaInicio: mockCamada.datosGenerales.fechaInicio,
-                    cantidadInicial: mockCamada.datosGenerales.cantidadInicial,
-                    observaciones: mockCamada.datosGenerales.observaciones,
+                    fechaInicio: camadaData.datosGenerales.fechaInicio?.toDate() || new Date(),
+                    cantidadInicial: camadaData.datosGenerales.cantidadInicial || 0,
+                    observaciones: camadaData.datosGenerales.observaciones || '',
                 });
-                setEstado(mockCamada.datosGenerales.estado);
-                setPesoPromedioFinal(mockCamada.datosGenerales.pesoPromedioFinal?.toString() || '');
-                setFechaFinalizacion(mockCamada.datosGenerales.fechaFinalizacion || null);
-                setLoadingData(false);
-            }, 500);
+                setEstado(camadaData.datosGenerales.estado || 'activa');
+                setPesoPromedioFinal(camadaData.datosGenerales.pesoPromedioFinal?.toString() || '');
+                setFechaFinalizacion(camadaData.datosGenerales.fechaFinalizacion || null);
+            }
+            setLoadingData(false);
         } catch (error) {
             Alert.alert('Error', 'No se pudieron cargar los datos de la camada');
             setLoadingData(false);
@@ -115,8 +106,15 @@ const EditarCamadaScreen = ({ navigation, route }) => {
 
         setLoading(true);
         try {
-            // Simular guardado en Firestore
-            await new Promise((resolve) => setTimeout(resolve, 1000));
+            // Actualizar camada en Firestore
+            await camadaService.actualizarCamada(camadaId, {
+                datosGenerales: {
+                    ...formData,
+                    estado,
+                    pesoPromedioFinal: pesoPromedioFinal ? parseFloat(pesoPromedioFinal) : null,
+                    fechaFinalizacion: estado === 'finalizada' ? new Date() : null,
+                },
+            });
 
             Alert.alert(
                 'Éxito',

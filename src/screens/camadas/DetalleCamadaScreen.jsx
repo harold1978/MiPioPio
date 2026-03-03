@@ -21,42 +21,12 @@ import { colors } from '../../styles/colors';
 import { spacing, borderRadius, shadow } from '../../styles/spacing';
 import { typography } from '../../styles/typography';
 import { GlobalStyle } from '../../styles/GlobalStyle';
+import { camadaService, muerteService, gastoService } from '../../services/firebase';
 
-// Simulación de datos (reemplazar con Firestore)
-const mockCamada = {
-    id: '1',
-    datosGenerales: {
-        fechaInicio: new Date('2024-01-15'),
-        cantidadInicial: 500,
-        estado: 'activa',
-        observaciones: 'Primera camada del año',
-    },
-    muertes: [
-        {
-            id: 'm1',
-            fecha: new Date('2024-01-20'),
-            cantidad: 5,
-            motivo: 'Temperatura baja',
-            camadaId: '1',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-        },
-    ],
-    alimentacion: [
-        {
-            id: 'a1',
-            fecha: new Date('2024-01-15'),
-            cantidadKg: 50,
-            tipo: 'inicio',
-            costo: 150,
-            camadaId: '1',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-        },
-    ],
-    createdAt: new Date(),
-    updatedAt: new Date(),
-};
+// Componentes
+import EstadisticasCamada from './EstadisticasCamada';
+
+// Datos de ejemplo (eliminados - ahora usa Firestore)
 
 const DetalleCamadaScreen = ({ navigation, route }) => {
     const camadaId = route?.params?.camadaId || '1';
@@ -71,13 +41,28 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
     const loadCamada = async () => {
         try {
             setLoading(true);
-            // Simular carga de datos
-            setTimeout(() => {
-                setCamada(mockCamada);
-                setLoading(false);
-                setRefreshing(false);
-            }, 500);
+            // Cargar camada desde Firestore
+            const camadaData = await camadaService.obtenerCamada(camadaId);
+
+            // Cargar subcolecciones (muertes y gastos)
+            const [muertes, gastos] = await Promise.all([
+                muerteService.obtenerMuertesPorCamada(camadaId).catch(() => []),
+                gastoService.obtenerPorCamada(camadaId).catch(() => []),
+            ]);
+
+            if (camadaData) {
+                // Combinar datos de la camada con subcolecciones
+                const camadaCompleta = {
+                    ...camadaData,
+                    muertes: muertes || [],
+                    gastos: gastos || [],
+                };
+                setCamada(camadaCompleta);
+            }
+            setLoading(false);
+            setRefreshing(false);
         } catch (error) {
+            console.error('Error loading camada:', error);
             Alert.alert('Error', 'No se pudieron cargar los datos de la camada');
             setLoading(false);
             setRefreshing(false);
@@ -90,7 +75,9 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
     };
 
     const formatDate = (date) => {
-        return date.toLocaleDateString('es-CR', {
+        if (!date) return '-';
+        const dateObj = date.toDate ? date.toDate() : new Date(date);
+        return dateObj.toLocaleDateString('es-CR', {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
@@ -98,8 +85,10 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
     };
 
     const getDiasActiva = (fechaInicio) => {
+        if (!fechaInicio) return 0;
+        const dateObj = fechaInicio.toDate ? fechaInicio.toDate() : new Date(fechaInicio);
         const hoy = new Date();
-        const diffTime = Math.abs(hoy.getTime() - fechaInicio.getTime());
+        const diffTime = Math.abs(hoy.getTime() - dateObj.getTime());
         return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     };
 
@@ -112,14 +101,15 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
     };
 
     const getCantidadActual = () => {
-        if (!camada) return 0;
-        const muertes = camada.muertes?.reduce((sum, m) => sum + m.cantidad, 0) || 0;
-        return camada.datosGenerales.cantidadInicial - muertes;
+        if (!camada || !camada.datosGenerales) return 0;
+        const cantidadInicial = camada.datosGenerales.cantidadInicial || 0;
+        const muertes = camada.muertes?.reduce((sum, m) => sum + (m.cantidad || 0), 0) || 0;
+        return cantidadInicial - muertes;
     };
 
     const getTotalAlimentacion = () => {
-        if (!camada) return 0;
-        return camada.alimentacion?.reduce((sum, a) => sum + a.cantidadKg, 0) || 0;
+        if (!camada || !camada.datosGenerales || !camada.alimentacion) return 0;
+        return camada.alimentacion.reduce((sum, a) => sum + (a.cantidadKg || 0), 0);
     };
 
     const handleFinalizar = () => {
@@ -149,7 +139,7 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
         );
     }
 
-    const dias = getDiasActiva(camada.datosGenerales.fechaInicio);
+    const dias = getDiasActiva(camada?.datosGenerales?.fechaInicio);
     const cantidadActual = getCantidadActual();
     const totalAlimentacion = getTotalAlimentacion();
 
@@ -175,21 +165,24 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
                         <Text style={styles.backButtonText}>← Volver</Text>
                     </TouchableOpacity>
                     <View style={styles.titleRow}>
-                        <Text style={styles.headerTitle}>Camada #{camada.id}</Text>
-                        <View style={[styles.badge, { backgroundColor: getEstadoColor(camada.datosGenerales.estado) }]}>
-                            <Text style={styles.badgeText}>{getEstadoText(camada.datosGenerales.estado)}</Text>
+                        <Text style={styles.headerTitle}>Camada #{camada?.id}</Text>
+                        <View style={[styles.badge, { backgroundColor: getEstadoColor(camada?.datosGenerales?.estado) }]}>
+                            <Text style={styles.badgeText}>{getEstadoText(camada?.datosGenerales?.estado)}</Text>
                         </View>
                     </View>
                 </View>
 
+
                 {/* Información General */}
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>Información General</Text>
+
+
                     <View style={styles.card}>
                         <View style={styles.infoGrid}>
                             <View style={styles.infoItem}>
                                 <Text style={styles.infoLabel}>Fecha inicio</Text>
-                                <Text style={styles.infoValue}>{formatDate(camada.datosGenerales.fechaInicio)}</Text>
+                                <Text style={styles.infoValue}>{formatDate(camada?.datosGenerales?.fechaInicio)}</Text>
                             </View>
                             <View style={styles.infoItem}>
                                 <Text style={styles.infoLabel}>Días de vida</Text>
@@ -197,22 +190,24 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
                             </View>
                             <View style={styles.infoItem}>
                                 <Text style={styles.infoLabel}>Pollos iniciales</Text>
-                                <Text style={styles.infoValue}>{camada.datosGenerales.cantidadInicial}</Text>
+                                <Text style={styles.infoValue}>{camada?.datosGenerales?.cantidadInicial || 0}</Text>
                             </View>
                             <View style={styles.infoItem}>
                                 <Text style={styles.infoLabel}>Pollos actuales</Text>
                                 <Text style={styles.infoValue}>{cantidadActual}</Text>
                             </View>
                         </View>
-                        {camada.datosGenerales.observaciones && (
+                        {camada?.datosGenerales?.observaciones && (
                             <View style={styles.observacionesContainer}>
                                 <Text style={styles.infoLabel}>Observaciones</Text>
                                 <Text style={styles.observacionesText}>
-                                    {camada.datosGenerales.observaciones}
+                                    {camada?.datosGenerales?.observaciones}
                                 </Text>
                             </View>
                         )}
                     </View>
+                    {/* Estadísticas de la camada */}
+                    <EstadisticasCamada camadaId={camadaId} />
                 </View>
 
                 {/* Acciones Rápidas */}
@@ -226,13 +221,13 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
                             <Text style={styles.actionIcon}>☠️</Text>
                             <Text style={[styles.actionText, styles.actionTextPrimary]}>Muertes</Text>
                             <Text style={styles.actionCount}>
-                                {camada.muertes?.length || 0} registros
+                                {camada?.muertes?.length || 0} registros
                             </Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                             style={[styles.actionCard, styles.actionCardSecondary]}
-                            onPress={() => navigation?.navigate('RegistroAlimentacion', { camadaId })}
+                            onPress={() => navigation?.navigate('RegistroGastos', { camadaId })}
                         >
                             <Text style={styles.actionIcon}>🌾</Text>
                             <Text style={[styles.actionText, styles.actionTextSecondary]}>Alimentación</Text>
@@ -248,7 +243,7 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
                             <Text style={styles.actionIcon}>💊</Text>
                             <Text style={[styles.actionText, styles.actionTextPrimary]}>Desparasitación</Text>
                             <Text style={styles.actionCount}>
-                                {camada.desparasitacion?.length || 0} registros
+                                {camada?.desparasitacion?.length || 0} registros
                             </Text>
                         </TouchableOpacity>
 
@@ -259,7 +254,7 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
                             <Text style={styles.actionIcon}>💰</Text>
                             <Text style={[styles.actionText, styles.actionTextSecondary]}>Gastos</Text>
                             <Text style={styles.actionCount}>
-                                {camada.gastos?.length || 0} registros
+                                {camada?.gastos?.length || 0} registros
                             </Text>
                         </TouchableOpacity>
 
@@ -270,7 +265,7 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
                             <Text style={styles.actionIcon}>💵</Text>
                             <Text style={[styles.actionText, styles.actionTextPrimary]}>Ventas</Text>
                             <Text style={styles.actionCount}>
-                                {camada.ventas?.length || 0} registros
+                                {camada?.ventas?.length || 0} registros
                             </Text>
                         </TouchableOpacity>
 
@@ -288,7 +283,7 @@ const DetalleCamadaScreen = ({ navigation, route }) => {
                 </View>
 
                 {/* Acciones de Capa */}
-                {camada.datosGenerales.estado === 'activa' && (
+                {camada?.datosGenerales?.estado === 'activa' && (
                     <View style={styles.section}>
                         <TouchableOpacity
                             style={styles.finalizarButton}

@@ -19,9 +19,10 @@ import {
     Platform,
 } from 'react-native';
 import { colors } from '../../styles/colors';
-import { spacing, borderRadius, shadow } from '../../styles/spacing';
+import { spacing, borderRadius } from '../../styles/spacing';
 import { typography } from '../../styles/typography';
 import { GlobalStyle } from '../../styles/GlobalStyle';
+import { camadaService } from '../../services/firebase';
 
 const CrearCamadaScreen = ({ navigation }) => {
     const [formData, setFormData] = useState({
@@ -59,8 +60,11 @@ const CrearCamadaScreen = ({ navigation }) => {
 
         setLoading(true);
         try {
-            // Simular guardado en Firestore
-            await new Promise((resolve) => setTimeout(resolve, 1000));
+            await camadaService.crearCamada({
+                fechaInicio: formData.fechaInicio,
+                cantidadInicial: formData.cantidadInicial,
+                observaciones: formData.observaciones,
+            });
 
             Alert.alert(
                 'Éxito',
@@ -73,6 +77,7 @@ const CrearCamadaScreen = ({ navigation }) => {
                 ]
             );
         } catch (error) {
+            console.error('Error creating camada:', error);
             Alert.alert('Error', 'No se pudo crear la camada. Intente de nuevo.');
         } finally {
             setLoading(false);
